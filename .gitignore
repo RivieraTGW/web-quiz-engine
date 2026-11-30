@@ -106,3 +106,9 @@ Web Quiz Engine with Java/lesson-info.yaml
 ## Project
 ##############################
 plan/
+
+##############################
+## Database
+##############################
+*.mv.db
+*.trace.db

@@ -1,21 +1,41 @@
 package engine.model;
 
+import java.util.ArrayList;
 import java.util.List;
+import jakarta.persistence.*;
 
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+
+@Entity
 public class Quiz {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     private String title;
+
+    @Column(columnDefinition = "text")
     private String text;
-    private List<String> options;
-    private List<Integer> answer;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderColumn(name = "position")
+    private List<String> options = new ArrayList<>();
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    private List<Integer> answer = new ArrayList<>();
 
     public Quiz(String title, String text, List<String> options, List<Integer> answer) {
         this.title = title;
         this.text = text;
-        this.options = options;
-        this.answer = answer;
+        this.options = new ArrayList<>(options);
+        this.answer = new ArrayList<>(answer);
     }
+
+    protected Quiz() {}
 
     public Long getId() {
         return id;

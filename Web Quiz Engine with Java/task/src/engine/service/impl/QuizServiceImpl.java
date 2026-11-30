@@ -3,6 +3,7 @@ package engine.service.impl;
 import java.util.List;
 import java.util.Set;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import engine.dto.QuizRequest;
@@ -36,7 +37,8 @@ public class QuizServiceImpl implements QuizService {
 
     @Override
     public List<QuizResponse> getAllQuizzes() {
-        return quizRepository.findAll().stream()
+        return quizRepository.findAll(Sort.by(Sort.Direction.ASC, "id"))
+                .stream()
                 .map(QuizResponse::from)
                 .toList();
     }
