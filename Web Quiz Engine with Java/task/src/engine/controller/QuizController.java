@@ -4,6 +4,8 @@ import java.util.List;
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,8 +30,14 @@ public class QuizController {
     }
 
     @PostMapping
-    public ResponseEntity<QuizResponse> createQuiz(@Valid @RequestBody QuizRequest quizRequest) {
-        return ResponseEntity.ok(quizService.createQuiz(quizRequest));
+    public ResponseEntity<QuizResponse> createQuiz(@Valid @RequestBody QuizRequest quizRequest, Authentication auth) {
+        return ResponseEntity.ok(quizService.createQuiz(quizRequest, auth.getName()));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteQuiz(@PathVariable Long id, Authentication auth) {
+        quizService.deleteQuiz(id, auth.getName());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}")

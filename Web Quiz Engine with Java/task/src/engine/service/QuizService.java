@@ -9,7 +9,8 @@ import engine.dto.SolveResponse;
 
 public interface QuizService {
 
-    QuizResponse createQuiz(QuizRequest quizRequest);
+    QuizResponse createQuiz(QuizRequest quizRequest, String email);
+    void deleteQuiz(Long id, String email);
     QuizResponse getQuiz(Long id);
     List<QuizResponse> getAllQuizzes();
     SolveResponse solveQuiz(Long id, SolveRequest solveRequest);

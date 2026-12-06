@@ -9,6 +9,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OrderColumn;
 
 import org.hibernate.annotations.Fetch;
@@ -35,11 +36,15 @@ public class Quiz {
     @Fetch(FetchMode.SUBSELECT)
     private List<Integer> answer = new ArrayList<>();
 
-    public Quiz(String title, String text, List<String> options, List<Integer> answer) {
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    private User author;
+
+    public Quiz(String title, String text, List<String> options, List<Integer> answer, User author) {
         this.title = title;
         this.text = text;
         this.options = new ArrayList<>(options);
         this.answer = new ArrayList<>(answer);
+        this.author = author;
     }
 
     protected Quiz() {}
@@ -62,5 +67,9 @@ public class Quiz {
 
     public List<Integer> getAnswer() {
         return answer;
+    }
+
+    public User getAuthor() {
+        return author;
     }
 }
