@@ -1,17 +1,15 @@
 package engine.service;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
 
-import engine.dto.QuizRequest;
-import engine.dto.QuizResponse;
-import engine.dto.SolveRequest;
-import engine.dto.SolveResponse;
+import engine.dto.*;
 
 public interface QuizService {
 
-    QuizResponse createQuiz(QuizRequest quizRequest, String email);
-    void deleteQuiz(Long id, String email);
+    QuizResponse createQuiz(QuizRequest quizRequest, String userEmail);
+    void deleteQuiz(Long id, String userEmail);
     QuizResponse getQuiz(Long id);
-    List<QuizResponse> getAllQuizzes();
-    SolveResponse solveQuiz(Long id, SolveRequest solveRequest);
+    Page<QuizResponse> getAllQuizzes(int page);
+    Page<CompletionResponse> getUserCompletedQuizzes(String userEmail, int page);
+    SolveResponse solveQuiz(Long id, SolveRequest solveRequest, String userEmail);
 }

@@ -1,20 +1,21 @@
 package engine.service.impl;
 
-import java.util.List;
+import java.time.Instant;
 import java.util.Set;
 import jakarta.transaction.Transactional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
-import engine.dto.QuizRequest;
-import engine.dto.QuizResponse;
-import engine.dto.SolveRequest;
-import engine.dto.SolveResponse;
+import engine.dto.*;
 import engine.exception.QuizAuthorMismatchException;
 import engine.exception.QuizNotFoundException;
+import engine.model.Completion;
 import engine.model.Quiz;
 import engine.model.User;
+import engine.repository.CompletionRepository;
 import engine.repository.QuizRepository;
 import engine.repository.UserRepository;
 import engine.service.QuizService;
@@ -22,31 +23,31 @@ import engine.service.QuizService;
 @Service
 public class QuizServiceImpl implements QuizService {
 
+    private static final int PAGE_SIZE = 10;
+
     private final QuizRepository quizRepository;
+    private final CompletionRepository completionRepository;
     private final UserRepository userRepository;
 
-    public QuizServiceImpl(QuizRepository quizRepository, UserRepository userRepository) {
+    public QuizServiceImpl(QuizRepository quizRepository, CompletionRepository completionRepository, UserRepository userRepository) {
         this.quizRepository = quizRepository;
+        this.completionRepository = completionRepository;
         this.userRepository = userRepository;
     }
 
     @Override
     @Transactional
-    public QuizResponse createQuiz(QuizRequest quizRequest, String email) {
-        User author = userRepository
-                .findByEmail(email)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user no longer exists"));
+    public QuizResponse createQuiz(QuizRequest quizRequest, String userEmail) {
+        User author = findCurrentUser(userEmail);
         Quiz quiz = QuizRequest.toQuiz(quizRequest, author);
         return QuizResponse.from(quizRepository.save(quiz));
     }
 
     @Override
     @Transactional
-    public void deleteQuiz(Long id, String email) {
+    public void deleteQuiz(Long id, String userEmail) {
         Quiz quiz = findQuiz(id);
-        User author = userRepository
-                .findByEmail(email)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user no longer exists"));
+        User author = findCurrentUser(userEmail);
 
         if (quiz.getAuthor().getId().equals(author.getId())) {
             quizRepository.delete(quiz);
@@ -61,22 +62,42 @@ public class QuizServiceImpl implements QuizService {
     }
 
     @Override
-    public List<QuizResponse> getAllQuizzes() {
-        return quizRepository.findAll(Sort.by(Sort.Direction.ASC, "id"))
-                .stream()
-                .map(QuizResponse::from)
-                .toList();
+    public Page<QuizResponse> getAllQuizzes(int page) {
+        return quizRepository
+            .findAll(PageRequest.of(page, PAGE_SIZE, Sort.by(Sort.Direction.ASC, "id")))
+            .map(QuizResponse::from);
     }
 
     @Override
-    public SolveResponse solveQuiz(Long id, SolveRequest solveRequest) {
+    public Page<CompletionResponse> getUserCompletedQuizzes(String userEmail, int page) {
+        return completionRepository
+            .findByUserEmail(userEmail, PageRequest.of(page, PAGE_SIZE,
+                Sort.by(Sort.Order.desc("completedAt"), Sort.Order.desc("id"))))
+            .map(CompletionResponse::from);
+    }
+
+    @Override
+    @Transactional
+    public SolveResponse solveQuiz(Long id, SolveRequest solveRequest, String userEmail) {
         Set<Integer> quizAnswerAsSet = Set.copyOf(findQuiz(id).getAnswer());
         Set<Integer> requestAnswerAsSet = Set.copyOf(solveRequest.answer());
-        return quizAnswerAsSet.equals(requestAnswerAsSet) ? SolveResponse.correct() : SolveResponse.wrong();
+        boolean correct = quizAnswerAsSet.equals(requestAnswerAsSet);
+
+        if (correct) {
+            completionRepository.save(new Completion(findCurrentUser(userEmail), findQuiz(id), Instant.now()));
+        }
+
+        return correct ? SolveResponse.correct() : SolveResponse.wrong();
     }
 
     private Quiz findQuiz(Long id) {
         return quizRepository.findById(id)
                 .orElseThrow(() -> new QuizNotFoundException(id));
+    }
+
+    private User findCurrentUser(String userEmail) {
+        return userRepository
+                .findByEmail(userEmail)
+                .orElseThrow(() -> new IllegalStateException("Authenticated user no longer exists"));
     }
 }
