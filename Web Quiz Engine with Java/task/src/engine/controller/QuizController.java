@@ -1,6 +1,7 @@
 package engine.controller;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -14,7 +15,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import engine.dto.*;
+import engine.dto.CompletionResponse;
+import engine.dto.QuizRequest;
+import engine.dto.QuizResponse;
+import engine.dto.SolveRequest;
+import engine.dto.SolveResponse;
 import engine.service.QuizService;
 
 @RestController
@@ -44,13 +49,13 @@ public class QuizController {
     }
 
     @GetMapping
-    public ResponseEntity<Page<QuizResponse>> getAllQuizzes(@RequestParam(defaultValue = "0") int page) {
+    public ResponseEntity<Page<QuizResponse>> getAllQuizzes(@RequestParam(defaultValue = "0") @Min(0) int page) {
         return ResponseEntity.ok(quizService.getAllQuizzes(page));
     }
 
     @GetMapping("/completed")
     public ResponseEntity<Page<CompletionResponse>> getUserCompletedQuizzes(Authentication auth,
-                                                                            @RequestParam(defaultValue = "0") int page) {
+                                                                            @RequestParam(defaultValue = "0") @Min(0) int page) {
         return ResponseEntity.ok(quizService.getUserCompletedQuizzes(auth.getName(), page));
     }
 

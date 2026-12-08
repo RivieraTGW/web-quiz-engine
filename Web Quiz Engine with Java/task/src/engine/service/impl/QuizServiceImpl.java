@@ -9,7 +9,11 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
-import engine.dto.*;
+import engine.dto.CompletionResponse;
+import engine.dto.QuizRequest;
+import engine.dto.QuizResponse;
+import engine.dto.SolveRequest;
+import engine.dto.SolveResponse;
 import engine.exception.QuizAuthorMismatchException;
 import engine.exception.QuizNotFoundException;
 import engine.model.Completion;
@@ -69,6 +73,7 @@ public class QuizServiceImpl implements QuizService {
     }
 
     @Override
+    @Transactional
     public Page<CompletionResponse> getUserCompletedQuizzes(String userEmail, int page) {
         return completionRepository
             .findByUserEmail(userEmail, PageRequest.of(page, PAGE_SIZE,
@@ -79,12 +84,11 @@ public class QuizServiceImpl implements QuizService {
     @Override
     @Transactional
     public SolveResponse solveQuiz(Long id, SolveRequest solveRequest, String userEmail) {
-        Set<Integer> quizAnswerAsSet = Set.copyOf(findQuiz(id).getAnswer());
-        Set<Integer> requestAnswerAsSet = Set.copyOf(solveRequest.answer());
-        boolean correct = quizAnswerAsSet.equals(requestAnswerAsSet);
+        Quiz quiz = findQuiz(id);
+        boolean correct = Set.copyOf(quiz.getAnswer()).equals(Set.copyOf(solveRequest.answer()));
 
         if (correct) {
-            completionRepository.save(new Completion(findCurrentUser(userEmail), findQuiz(id), Instant.now()));
+            completionRepository.save(new Completion(findCurrentUser(userEmail), quiz, Instant.now()));
         }
 
         return correct ? SolveResponse.correct() : SolveResponse.wrong();

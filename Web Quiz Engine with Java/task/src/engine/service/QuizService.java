@@ -2,7 +2,11 @@ package engine.service;
 
 import org.springframework.data.domain.Page;
 
-import engine.dto.*;
+import engine.dto.CompletionResponse;
+import engine.dto.QuizRequest;
+import engine.dto.QuizResponse;
+import engine.dto.SolveRequest;
+import engine.dto.SolveResponse;
 
 public interface QuizService {
 
